@@ -1,0 +1,590 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Serv8:Supplier",
+    "description": "Suppliers and the contracts that bind them to a service, the vendor ticket that tracks a third-party dependency, the customer register, and post-ticket feedback.",
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/admin/ui/{page}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Render one page definition.",
+        "description": "An unknown route is a 404 rather than a blank page, because Dash builds its\nsidebar from the same list and a route that is not in it is a bug rather than a\nuser gesture.",
+        "operationId": "render_page",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "Page route",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page definition"
+          },
+          "404": {
+            "description": "No such page"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:admin": []
+          }
+        ]
+      }
+    },
+    "/v1/customers/{id}/preferences": {
+      "put": {
+        "tags": [
+          "customers"
+        ],
+        "summary": "Set a customer's communication preference.",
+        "description": "The lawful basis is mandatory: a preference without one is refused, and\nmarketing consent is never inferred from a support interaction.",
+        "operationId": "put_preference",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Customer id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenceBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "422": {
+            "description": "No lawful basis"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:customer:write": []
+          }
+        ]
+      }
+    },
+    "/v1/feedback": {
+      "get": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "List feedback, most recent first.",
+        "operationId": "list_feedback",
+        "responses": {
+          "200": {
+            "description": "Feedback"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:feedback:read": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "feedback"
+        ],
+        "summary": "Record post-ticket feedback.",
+        "description": "One per ticket, so a re-analysis updates rather than duplicating. A negative\nreading is flagged to the responsible manager through the event, never\nsilently closed.",
+        "operationId": "record_feedback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Recorded"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:feedback:write": []
+          }
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness probe.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Service is alive"
+          }
+        }
+      }
+    },
+    "/v1/internal/status": {
+      "get": {
+        "tags": [
+          "status"
+        ],
+        "summary": "Report the operational lags.",
+        "description": "Read-only and cheap: three aggregate queries over indexed predicates. It is\nsafe to poll on a short interval, which is what makes it useful as a health\nsignal rather than something an operator remembers to look at.",
+        "operationId": "operational_status",
+        "responses": {
+          "200": {
+            "description": "Operational lag report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/suppliers": {
+      "get": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "List suppliers. The credential is reported as a boolean: its reference and\nits value never leave the secret plane through this surface.",
+        "operationId": "list_suppliers",
+        "responses": {
+          "200": {
+            "description": "Suppliers"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:vendor:read": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Register a supplier.",
+        "operationId": "create_supplier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSupplierBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Registered"
+          },
+          "400": {
+            "description": "Unknown support channel"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:vendor:write": []
+          }
+        ]
+      }
+    },
+    "/v1/suppliers/{id}/contracts": {
+      "post": {
+        "tags": [
+          "suppliers"
+        ],
+        "summary": "Attach a contract to a supplier.",
+        "description": "A retired supplier cannot take a new contract, and a UC names both the\nsupplier and the service it underpins.",
+        "operationId": "create_contract",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Supplier id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContractBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Attached"
+          },
+          "409": {
+            "description": "The supplier is not active"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:contract:write": []
+          }
+        ]
+      }
+    },
+    "/v1/vendor-tickets": {
+      "get": {
+        "tags": [
+          "vendor"
+        ],
+        "summary": "List vendor tickets.",
+        "operationId": "list_vendor_tickets",
+        "responses": {
+          "200": {
+            "description": "Vendor tickets"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:vendor_ticket:read": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "vendor"
+        ],
+        "summary": "Open a vendor ticket for an incident.",
+        "description": "One ticket per supplier and incident: a duplicate attempt updates rather than\nopening a second one, so the internal incident always has one vendor\ncounterpart.",
+        "operationId": "open_vendor_ticket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendorTicketBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already tracked"
+          },
+          "201": {
+            "description": "Opened"
+          }
+        },
+        "security": [
+          {
+            "serv8:supplier:vendor_ticket:write": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateContractBody": {
+        "type": "object",
+        "description": "The body for attaching a contract.",
+        "required": [
+          "kind",
+          "reference",
+          "catalogue_item_id",
+          "effective_from"
+        ],
+        "properties": {
+          "catalogue_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The service it underpins."
+          },
+          "effective_from": {
+            "type": "string",
+            "description": "When it starts, `YYYY-MM-DD`."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`uc`, `msa` or `sow`."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The document's reference."
+          }
+        }
+      },
+      "CreateSupplierBody": {
+        "type": "object",
+        "description": "The body for registering a supplier.",
+        "required": [
+          "name",
+          "support_channel"
+        ],
+        "properties": {
+          "credential_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A reference into the secret plane. Never the credential itself."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "support_channel": {
+            "type": "string",
+            "description": "`api`, `email` or `portal`."
+          },
+          "support_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The support address or API base."
+          }
+        }
+      },
+      "FeedbackBody": {
+        "type": "object",
+        "description": "The body for recording feedback.",
+        "required": [
+          "ticket_id",
+          "sentiment"
+        ],
+        "properties": {
+          "customer_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The customer, when known."
+          },
+          "sentiment": {
+            "type": "number",
+            "format": "double",
+            "description": "A sentiment score from -1 to 1."
+          },
+          "ticket_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ticket it concerns."
+          }
+        }
+      },
+      "OperationalStatus": {
+        "type": "object",
+        "description": "The operational lag report.",
+        "required": [
+          "service",
+          "outbox_pending",
+          "outbox_exhausted",
+          "journal_pending",
+          "dlq_depth",
+          "degraded"
+        ],
+        "properties": {
+          "consumer_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "How long since the service last took in an external signal, in seconds.\n\n`None` for a service that takes no external signal stream. That is the\nhonest answer: a zero would claim a check nobody performs."
+          },
+          "degraded": {
+            "type": "boolean",
+            "description": "Whether any of the three lags has crossed its warning threshold."
+          },
+          "dlq_depth": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The depth of the dead-letter queue, when this service declares one.\n\nA depth rather than a flag: a queue with one stuck message is a puzzle and\na queue with ten thousand is an outage, and the two want different\nattention.",
+            "minimum": 0
+          },
+          "journal_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The oldest unpushed audit row, in seconds."
+          },
+          "journal_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many audit rows are waiting.",
+            "minimum": 0
+          },
+          "outbox_exhausted": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many have exhausted their retry budget.",
+            "minimum": 0
+          },
+          "outbox_lag_seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The oldest unrelayed event, in seconds.\n\n`None` means nothing is waiting, which is the healthy answer and is\ndifferent from zero - zero would mean the oldest event has just arrived."
+          },
+          "outbox_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many events are waiting.",
+            "minimum": 0
+          },
+          "service": {
+            "type": "string",
+            "description": "The service that answered."
+          }
+        }
+      },
+      "PreferenceBody": {
+        "type": "object",
+        "description": "The body for setting a communication preference.",
+        "required": [
+          "channel",
+          "opted_in",
+          "lawful_basis"
+        ],
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The channel."
+          },
+          "lawful_basis": {
+            "type": "string",
+            "description": "Why we may contact them on this channel."
+          },
+          "opted_in": {
+            "type": "boolean",
+            "description": "Whether they opted in."
+          }
+        }
+      },
+      "SupplierView": {
+        "type": "object",
+        "description": "A supplier as the API exposes it.",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "support_channel",
+          "has_credential"
+        ],
+        "properties": {
+          "has_credential": {
+            "type": "boolean",
+            "description": "Whether a credential reference is configured."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "state": {
+            "type": "string",
+            "description": "`active`, `suspended` or `retired`."
+          },
+          "support_channel": {
+            "type": "string",
+            "description": "How it is reached."
+          }
+        }
+      },
+      "VendorTicketBody": {
+        "type": "object",
+        "description": "The body for opening a vendor ticket.",
+        "required": [
+          "supplier_id",
+          "incident_id",
+          "subject"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The internal incident it tracks."
+          },
+          "subject": {
+            "type": "string",
+            "description": "A summary."
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The supplier."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "health",
+      "description": "Liveness"
+    },
+    {
+      "name": "status",
+      "description": "Operational lags"
+    },
+    {
+      "name": "suppliers",
+      "description": "Suppliers and contracts"
+    },
+    {
+      "name": "vendor",
+      "description": "The vendor ticket bridge"
+    },
+    {
+      "name": "customers",
+      "description": "Customers and preferences"
+    },
+    {
+      "name": "feedback",
+      "description": "Post-ticket feedback"
+    }
+  ]
+}
