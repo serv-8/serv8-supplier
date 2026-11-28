@@ -1,0 +1,17 @@
+{
+  "vertical": "serv8",
+  "services": [
+    {
+      "service_type": "serv8:supplier",
+      "binary": "serv8-supplier",
+      "subdomain": "supplier",
+      "health_path": "/v1/health",
+      "exposure": "internal",
+      "start_priority": 20,
+      "telemetry_property": {
+        "slug": "supplier",
+        "name": "Serv8:Supplier Telemetry"
+      }
+    }
+  ]
+}
