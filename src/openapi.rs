@@ -17,6 +17,7 @@ use utoipa::OpenApi;
     ),
     paths(
         crate::handlers::health,
+        crate::status::operational_status,
         crate::admin::render_page,
         crate::handlers::list_suppliers,
         crate::handlers::create_supplier,
@@ -28,6 +29,7 @@ use utoipa::OpenApi;
         crate::handlers::list_feedback,
     ),
     components(schemas(
+        crate::status::OperationalStatus,
         crate::handlers::SupplierView,
         crate::handlers::CreateSupplierBody,
         crate::handlers::CreateContractBody,
@@ -37,6 +39,7 @@ use utoipa::OpenApi;
     )),
     tags(
         (name = "health", description = "Liveness"),
+        (name = "status", description = "Operational lags"),
         (name = "suppliers", description = "Suppliers and contracts"),
         (name = "vendor", description = "The vendor ticket bridge"),
         (name = "customers", description = "Customers and preferences"),
