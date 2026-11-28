@@ -200,5 +200,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     supplier.suppliers, supplier.supplier_contracts, supplier.vendor_tickets,
     supplier.customer_groups, supplier.customers,
     supplier.communication_preferences, supplier.feedback,
-    supplier.outbox, supplier.audit_journal
+    supplier.outbox
+    TO serv8_supplier_service;
+
+-- The audit journal is append-only to the service and updatable only for
+-- the relay watermark. No DELETE: an audit trail that can be deleted is
+-- not an audit trail, and the pusher is what marks a row delivered.
+GRANT SELECT, INSERT, UPDATE (pushed, pushed_at) ON supplier.audit_journal
     TO serv8_supplier_service;
