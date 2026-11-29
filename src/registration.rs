@@ -88,16 +88,101 @@ const POLICIES: &[PolicySetDecl] = &[PolicySetDecl {
     policies: r#"
 permit(
     principal,
-    action,
+    action == Action::"serv8:supplier:vendor:read",
     resource
 ) when {
     principal.env_id != ""
-    && principal.scopes.contains("serv8:supplier:admin")
+    && (principal.scopes.contains("serv8:supplier:vendor:read")
+        || principal.scopes.contains("serv8:supplier:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:vendor:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:supplier:vendor:write")
+    || principal.scopes.contains("serv8:supplier:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:contract:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:supplier:contract:write")
+    || principal.scopes.contains("serv8:supplier:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:vendor_ticket:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:supplier:vendor_ticket:read")
+        || principal.scopes.contains("serv8:supplier:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:vendor_ticket:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:supplier:vendor_ticket:write")
+    || principal.scopes.contains("serv8:supplier:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:customer:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:supplier:customer:read")
+        || principal.scopes.contains("serv8:supplier:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:customer:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:supplier:customer:write")
+    || principal.scopes.contains("serv8:supplier:admin")
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:feedback:read",
+    resource
+) when {
+    principal.env_id != ""
+    && (principal.scopes.contains("serv8:supplier:feedback:read")
+        || principal.scopes.contains("serv8:supplier:admin"))
+};
+
+permit(
+    principal,
+    action == Action::"serv8:supplier:feedback:write",
+    resource
+) when {
+    principal.scopes.contains("serv8:supplier:feedback:write")
+    || principal.scopes.contains("serv8:supplier:admin")
 };
 "#,
     schema: Some(
         r#"entity User { scopes: Set<String>, env_id: String };
-entity Resource;"#,
+entity Resource;
+action "serv8:supplier:contract:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:customer:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:customer:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:feedback:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:feedback:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:vendor:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:vendor:write" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:vendor_ticket:read" appliesTo { principal: [User], resource: [Resource] };
+action "serv8:supplier:vendor_ticket:write" appliesTo { principal: [User], resource: [Resource] };"#,
     ),
     mode: "enforced",
     default_enabled: true,
